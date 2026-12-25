@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.spec.user
+license.json
+.lyinshield/
+*.log
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12

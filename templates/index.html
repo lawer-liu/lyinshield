@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>律隐盾 v1.5.10 · 本地零知识脱敏</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --ink:#1f2937; --muted:#6b7280;
+    --line:#e5e7eb; --brand:#0f766e; --brand2:#14b8a6; --red:#c00000;
+    --warn:#b45309; --ok:#15803d; --gold:#b45309;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.6}
+  header{background:linear-gradient(120deg,var(--brand),var(--brand2));color:#fff;padding:18px 28px;
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+  header h1{margin:0;font-size:20px;letter-spacing:1px}
+  header p{margin:3px 0 0;opacity:.92;font-size:12px}
+  .licbar{background:#fff;border:1px solid var(--brand2);color:var(--brand);border-radius:999px;
+    padding:6px 16px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .licbar.trial{background:#fffbeb;border-color:#fcd34d;color:#92400e}
+  .licbar.active{background:#f0fdf4;border-color:#86efac;color:#166534}
+  .licbar.locked{background:#fef2f2;border-color:#fca5a5;color:#991b1b}
+  .wrap{max-width:960px;margin:20px auto;padding:0 16px}
+  .trust{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:10px;
+    padding:12px 16px;font-size:13px;margin-bottom:16px}
+  .trust b{color:#047857}
+  .tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+  .tab{padding:9px 18px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;font-size:14px}
+  .tab.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .panel{display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+  .panel.active{display:block}
+  h2{font-size:16px;margin:0 0 14px}
+  label{font-size:13px;color:var(--muted);display:block;margin:12px 0 6px}
+  input[type=file],input[type=text],input[type=password]{width:100%;padding:9px 11px;border:1px solid var(--line);
+    border-radius:8px;font-size:14px;background:#fff;color:var(--ink)}
+  .btn{margin-top:14px;background:var(--brand);color:#fff;border:0;padding:10px 20px;border-radius:8px;
+    font-size:14px;cursor:pointer}
+  .btn:hover{background:#0d655d}
+  .btn.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn.gold{background:linear-gradient(120deg,#b45309,#d97706);color:#fff}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}
+  th,td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:middle}
+  th{background:#f1f5f9;font-weight:600}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;background:#e0f2fe;color:#0369a1}
+  .badge.person{background:#fef3c7;color:#92400e}
+  .badge.company{background:#ede9fe;color:#5b21b6}
+  .badge.address{background:#dcfce7;color:#166534}
+  .badge.phone,.badge.id{background:#fee2e2;color:#991b1b}
+  .badge.email{background:#cffafe;color:#155e75}
+  td input[type=text]{padding:6px 8px}
+  .result{margin-top:16px;background:#f0fdf4;border:1px solid #bbf7d0;color:#14532d;border-radius:8px;padding:12px 14px;font-size:14px}
+  .result a{color:#047857;font-weight:600;text-decoration:underline;margin-right:14px}
+  .err{margin-top:14px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:10px 14px;font-size:13px}
+  .muted{color:var(--muted);font-size:12px}
+  .step{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;background:var(--brand);
+    color:#fff;border-radius:50%;font-size:12px;margin-right:6px}
+  .hidden{display:none}
+  .filelist{margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;max-height:180px;overflow-y:auto}
+  .filelist div{font-size:13px;padding:3px 0;display:flex;justify-content:space-between;gap:10px}
+  .filelist .sz{color:var(--muted);font-size:12px;white-space:nowrap}
+  .progress{display:none;margin-top:12px}
+  .progress .bar{height:6px;background:var(--line);border-radius:999px;overflow:hidden;margin-top:6px}
+  .progress .bar i{display:block;height:100%;width:0%;background:var(--brand);transition:width .3s}
+  .lock-box{text-align:center;padding:20px 10px}
+  .lock-box .lock-icon{font-size:42px;margin-bottom:10px}
+  .price-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0}
+  .price-card{border:1px solid var(--line);border-radius:10px;padding:14px;text-align:center}
+  .price-card.hot{border-color:var(--gold);background:#fffbeb}
+  .price-card .p{font-size:22px;font-weight:700;color:var(--brand)}
+  .price-card .l{font-size:12px;color:var(--muted);margin-top:4px}
+  .price-card .per{font-size:11px;color:var(--muted)}
+  .pay-note{background:#f8fafc;border:1px dashed var(--line);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--muted)}
+  .member-box{border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px;background:#fafbfc}
+  .member-box .status{font-size:15px;font-weight:600;margin-bottom:6px}
+  .member-box .detail{font-size:13px;color:var(--muted)}
+  .addrow{margin-top:12px;display:flex;gap:8px}
+  .addrow input{flex:1}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>律隐盾 v1.5.10 · 本地零知识文件脱敏</h1>
+    <p>合同 / Word / Excel / PPT 隐私脱密 · 全离线 · 开发者也无法查看你的原文件</p>
+  </div>
+  <div class="licbar" id="licBar" onclick="openMember()">加载中…</div>
+</header>
+
+<div class="wrap">
+  <div class="trust">
+    <b>零知识承诺：</b>所有识别、脱敏、加密、还原都在你的本机完成，文件与映射<strong>永不上传、永不离开设备</strong>。
+    密码用 PBKDF2 派生密钥本地加密映射包（.safe），没有密码任何人都无法还原——包括开发者。
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-t="des">脱敏（免费）</div>
+    <div class="tab" data-t="res">还原（会员）</div>
+    <div class="tab" data-t="bres">批量还原（会员）</div>
+    <div class="tab" data-t="member">会员中心</div>
+  </div>
+
+  <!-- ============ 脱敏面板 ============ -->
+  <div class="panel active" id="p-des">
+    <h2><span class="step">1</span>上传文件并扫描敏感信息</h2>
+    <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);margin:12px 0 0">
+      <input type="checkbox" id="batchMode"> 批量模式（一次选多份关联文件，统一脱敏、编号一致）
+    </label>
+    <input type="file" id="file" accept=".docx,.xlsx,.pptx" multiple>
+    <label>公司命名风格（脱敏后公司叫什么）</label>
+    <div class="row">
+      <label style="margin:0;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink)">
+        <input type="radio" name="naming" value="tiangan" checked> 甲乙丙（默认·最贴法律语境）
+      </label>
+      <label style="margin:0;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink)">
+        <input type="radio" name="naming" value="alpha"> A / B / C
+      </label>
+    </div>
+    <button class="btn" id="scanBtn">扫描</button>
+    <div id="scanMsg" class="muted" style="margin-top:8px"></div>
+
+    <div id="detArea" class="hidden">
+      <h2 style="margin-top:20px"><span class="step">2</span>确认脱敏内容（可修改 / 删除 / 新增）</h2>
+      <table id="detTable">
+        <thead><tr><th>类型</th><th>原始内容</th><th>脱敏后</th><th style="width:60px">删除</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="addrow">
+        <input type="text" id="addOrig" placeholder="新增-原始内容（如：王某）">
+        <input type="text" id="addPseudo" placeholder="新增-脱敏为（如：王某）">
+        <button class="btn ghost" id="addBtn" style="margin-top:0">+ 新增</button>
+      </div>
+
+      <h2 style="margin-top:22px"><span class="step">3</span>设置密码并脱敏</h2>
+      <label>脱敏密码（还原时必需，请牢记）</label>
+      <input type="password" id="password" placeholder="设置密码">
+      <button class="btn" id="desBtn">确认并脱敏</button>
+      <div id="desResult"></div>
+    </div>
+  </div>
+
+  <!-- ============ 还原面板（单份） ============ -->
+  <div class="panel" id="p-res">
+    <h2><span class="step">1</span>上传脱敏稿与映射包</h2>
+    <label>脱敏稿（*_redacted.docx/xlsx/pptx）</label>
+    <input type="file" id="rFile" accept=".docx,.xlsx,.pptx">
+    <label>映射包（*.safe，脱敏时生成）</label>
+    <input type="file" id="rSafe" accept=".safe">
+    <label>还原密码</label>
+    <input type="password" id="rPassword" placeholder="输入脱敏时设置的密码">
+    <button class="btn" id="resBtn">还原</button>
+    <div id="resResult"></div>
+  </div>
+
+  <!-- ============ 批量还原面板 ============ -->
+  <div class="panel" id="p-bres">
+    <h2><span class="step">1</span>上传脱敏稿（可多选）</h2>
+    <input type="file" id="bFiles" accept=".docx,.xlsx,.pptx" multiple>
+    <div id="bFileList" class="filelist hidden"></div>
+    <h2 style="margin-top:20px"><span class="step">2</span>上传这批文件对应的 .safe 映射包</h2>
+    <input type="file" id="bSafe" accept=".safe">
+    <label>还原密码（脱敏时设置的那个）</label>
+    <input type="password" id="bPassword" placeholder="输入脱敏时设置的密码">
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="bResBtn">批量还原</button>
+      <span class="muted">同一批脱敏的文件，用同一个 .safe + 密码，一次全部还原</span>
+    </div>
+    <div class="progress" id="bProgress">
+      <div class="muted" id="bProgressText">准备中…</div>
+      <div class="bar"><i id="bProgressBar"></i></div>
+    </div>
+    <div id="bResResult"></div>
+  </div>
+
+  <!-- ============ 会员中心面板 ============ -->
+  <div class="panel" id="p-member">
+    <h2><span class="step">✦</span>会员状态</h2>
+    <div class="member-box">
+      <div class="status" id="memStatus">加载中…</div>
+      <div class="detail" id="memDetail"></div>
+    </div>
+
+    <div id="memActivate" class="hidden">
+      <h2>输入 License Key 激活</h2>
+      <input type="text" id="memKey" placeholder="LYS-XXXX-XXXX-XXXX" style="text-transform:uppercase">
+      <button class="btn" id="memActBtn">激活</button>
+      <div id="memActResult"></div>
+    </div>
+
+    <div id="memBuy" class="hidden">
+      <h2>购买会员（还原功能专属）</h2>
+      <div class="price-grid">
+        <div class="price-card">
+          <div class="p">¥9.9</div>
+          <div class="l">月度会员</div>
+          <div class="per">¥9.9/月</div>
+        </div>
+        <div class="price-card hot">
+          <div class="p">¥45</div>
+          <div class="l">半年会员</div>
+          <div class="per">¥7.5/月 · 省 24%</div>
+        </div>
+        <div class="price-card">
+          <div class="p">¥79</div>
+          <div class="l">年度会员</div>
+          <div class="per">¥6.6/月 · 省 33%</div>
+        </div>
+      </div>
+      <div class="pay-note">
+        支付通道上线前，可通过「微信/支付宝转账 → 获取 License Key」的方式购买。
+        联系邮箱 / 微信号将在正式上线后公布。试用期内还原功能免费可用。
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function msg(id, txt, isErr){ const e=$(id); if(!e)return; e.textContent=txt; e.style.color=isErr?'#991b1b':'#6b7280'; }
+function fmtSize(b){ return b>=1048576 ? (b/1048576).toFixed(1)+' MB' : b>=1024 ? (b/1024).toFixed(1)+' KB' : b+' B'; }
+
+async function postJSON(url, fd, timeoutMs=600000, method='POST'){
+  const ctrl = new AbortController();
+  const tid = setTimeout(()=>ctrl.abort(), timeoutMs);
+  try {
+    const opts = { method, signal: ctrl.signal };
+    if(fd !== undefined && fd !== null){ opts.body = fd; }
+    const resp = await fetch(url, opts);
+    clearTimeout(tid);
+    if(!resp.ok){
+      // 尝试解析 403 门禁提示
+      try { const j = await resp.json(); if(j.locked){ return j; } } catch(e){}
+      throw new Error('服务器返回 '+resp.status);
+    }
+    return await resp.json();
+  } finally { clearTimeout(tid); }
+}
+
+// ============================================================
+// License 状态
+// ============================================================
+let licStatus = null;
+
+async function refreshLicense(){
+  try {
+    const r = await postJSON('/api/license/status', null, 10000, 'GET');
+    licStatus = r;
+    const bar = $('licBar');
+    bar.className = 'licbar';
+    if(r.status === 'active'){ bar.classList.add('active'); }
+    else if(r.status === 'trial'){ bar.classList.add('trial'); }
+    else { bar.classList.add('locked'); }
+    bar.textContent = r.describe || r.status;
+    $('memStatus').textContent = r.describe || r.status;
+    $('memDetail').textContent =
+      r.status==='active' ? '已激活会员 · 还原功能可用' :
+      r.status==='trial' ? `免费试用中，剩余 ${r.trial_days_left} 天 · 试用期内还原功能可用` :
+      r.status==='expired' ? '会员已到期，还原功能已锁定' : '试用已结束，请购买会员或输入 License Key';
+    $('memActivate').classList.toggle('hidden', r.status==='active');
+    $('memBuy').classList.toggle('hidden', r.status==='active');
+  } catch(e){
+    $('licBar').textContent = '⚠️ 状态获取失败';
+  }
+}
+
+function openMember(){
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+  document.querySelector('.tab[data-t="member"]').classList.add('active');
+  $('p-member').classList.add('active');
+}
+
+$('memActBtn').onclick = async ()=>{
+  const key = $('memKey').value.trim();
+  if(!key){ return msg('memActResult','请输入 License Key',true); }
+  $('memActBtn').disabled = true;
+  const r = await postJSON('/api/license/activate', JSON.stringify({key}), 20000);
+  $('memActBtn').disabled = false;
+  if(r.ok){
+    msg('memActResult','✅ 激活成功！','');
+    await refreshLicense();
+  } else {
+    msg('memActResult','❌ '+(r.error||'激活失败'),true);
+  }
+};
+
+// ============================================================
+// 脱敏流程（免费，无需会员）
+// ============================================================
+let dets = [];
+
+$('scanBtn').onclick = async ()=>{
+  const fs = $('file').files;
+  if(fs.length===0){ return msg('scanMsg','请先选择文件',true); }
+  const naming = document.querySelector('input[name=naming]:checked').value;
+  const batch = $('batchMode').checked;
+  const fd = new FormData();
+  if(batch){ for(const f of fs) fd.append('files', f); }
+  else { fd.append('file', fs[0]); }
+  fd.append('naming', naming);
+  msg('scanMsg', batch ? `批量扫描中（${fs.length} 份）…` : '扫描中…');
+  try {
+    const r = await postJSON(batch ? '/scan_batch' : '/scan', fd, 120000);
+    if(r.error){ return msg('scanMsg', r.error, true); }
+    dets = r.detections || [];
+    renderTable();
+    $('detArea').classList.remove('hidden');
+    msg('scanMsg', `✅ 检出 ${dets.length} 条敏感信息`);
+  } catch(e){
+    return msg('scanMsg', '扫描超时或失败：'+(e&&e.message?e.message:e), true);
+  }
+};
+
+function renderTable(){
+  const tb = document.querySelector('#detTable tbody'); tb.innerHTML='';
+  dets.forEach((d,i)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><span class="badge ${d.type}">${T[d.type]||d.type}</span></td>
+      <td>${esc(d.orig)}</td>
+      <td><input type="text" data-i="${i}" value="${esc(d.pseudo)}"></td>
+      <td style="text-align:center"><input type="checkbox" data-del="${i}"></td>`;
+    tb.appendChild(tr);
+  });
+}
+const T = { person:'人名', company:'市场主体', address:'地址', phone:'手机', id:'身份证', email:'邮箱', uscc:'证号' };
+
+$('addBtn').onclick = ()=>{
+  const orig=$('addOrig').value.trim(), pseudo=$('addPseudo').value.trim();
+  if(!orig||!pseudo){ return msg('scanMsg','请填写新增内容的原文与脱敏后文本',true); }
+  dets.push({orig, pseudo, type:'custom'});
+  const tb=document.querySelector('#detTable tbody');
+  const tr=document.createElement('tr');
+  const i=dets.length-1;
+  tr.innerHTML = `<td><span class="badge custom">自定义</span></td>
+    <td>${esc(orig)}</td><td><input type="text" data-i="${i}" value="${esc(pseudo)}"></td>
+    <td style="text-align:center"><input type="checkbox" data-del="${i}"></td>`;
+  tb.appendChild(tr);
+  $('addOrig').value=''; $('addPseudo').value='';
+};
+
+$('desBtn').onclick = async ()=>{
+  const pwd = $('password').value;
+  if(!pwd){ return msg('desResult','请设置脱敏密码',true); }
+  const map = {};
+  dets.forEach((d,i)=>{
+    const del = document.querySelector(`input[data-del="${i}"]`);
+    if(del && del.checked) return;
+    const pseudoInput = document.querySelector(`input[data-i="${i}"]`);
+    const pseudo = pseudoInput ? pseudoInput.value : d.pseudo;
+    if(d.orig && pseudo) map[d.orig] = pseudo;
+  });
+  if(Object.keys(map).length===0){ return msg('desResult','没有需要脱敏的内容',true); }
+  const batch = $('batchMode').checked;
+  const fd = new FormData();
+  fd.append('password', pwd);
+  fd.append('map', JSON.stringify(map));
+  msg('desResult', batch ? '批量脱敏中…' : '脱敏中…');
+  try {
+    const r = await postJSON(batch ? '/desensitize_batch' : '/desensitize', fd, 600000);
+    if(r.error){ return msg('desResult', r.error, true); }
+    if(batch){
+      const detail = r.detail || [];
+      let html = `<div class="result">✅ 批量脱敏完成，共 ${r.count} 项，已生成 ${detail.length} 份脱敏稿（编号统一）。`;
+      html += `<br>共享映射包: <a href="/download/out.safe">out.safe</a>`;
+      html += '</div><table style="margin-top:12px"><tr><th>文件</th><th>下载</th></tr>';
+      detail.forEach(d=>{
+        html += `<tr><td>${esc(d.name)}</td><td><a href="/download/${d.name}">下载</a></td></tr>`;
+      });
+      html += '</table>';
+      $('desResult').innerHTML = html;
+    } else {
+      $('desResult').innerHTML =
+        `<div class="result">✅ 脱敏完成，共 ${r.count} 项。<br>
+          <a href="/download/${r.redacted}">下载脱敏稿</a>
+          <a href="/download/${r.safe}">下载映射包(.safe)</a>
+          <a href="/download/${r.report}">下载脱敏报告</a></div>`;
+    }
+  } catch(e){
+    return msg('desResult', '脱敏超时或失败：'+(e&&e.message?e.message:e), true);
+  }
+};
+
+// ============================================================
+// 单份还原（会员门禁）
+// ============================================================
+$('resBtn').onclick = async ()=>{
+  const f = $('rFile').files[0];
+  const s = $('rSafe').files[0];
+  const pwd = $('rPassword').value;
+  if(!f || !s || !pwd){ return msg('resResult','请上传脱敏稿、映射包并输入密码',true); }
+  const fd = new FormData();
+  fd.append('file', f); fd.append('safe', s); fd.append('password', pwd);
+  msg('resResult','还原中…');
+  $('resBtn').disabled = true;
+  try {
+    const r = await postJSON('/restore', fd);
+    $('resBtn').disabled = false;
+    if(r.error){
+      if(r.locked){ renderLocked($('resResult'), r); }
+      else { msg('resResult', r.error, true); }
+      return;
+    }
+    $('resResult').innerHTML =
+      `<div class="result">✅ 还原完成。<br><a href="/download/${r.restored}">下载还原稿</a></div>`;
+  } catch(e){
+    $('resBtn').disabled = false;
+    return msg('resResult', '还原超时或失败：'+(e&&e.message?e.message:e), true);
+  }
+};
+
+// ============================================================
+// 批量还原（会员门禁）
+// ============================================================
+function renderBList(){
+  const files = $('bFiles').files;
+  const box = $('bFileList');
+  if(files.length===0){ box.classList.add('hidden'); box.innerHTML=''; return; }
+  box.classList.remove('hidden');
+  box.innerHTML = '';
+  for(const f of files){
+    const d = document.createElement('div');
+    d.innerHTML = `<span>📄 ${esc(f.name)}</span><span class="sz">${fmtSize(f.size)}</span>`;
+    box.appendChild(d);
+  }
+}
+$('bFiles').addEventListener('change', renderBList);
+
+$('bResBtn').onclick = async ()=>{
+  const files = $('bFiles').files;
+  const safe = $('bSafe').files[0];
+  const pwd = $('bPassword').value;
+  if(files.length===0){ return msg('bResResult','请至少选择 1 份脱敏稿',true); }
+  if(!safe){ return msg('bResResult','请上传 .safe 映射包',true); }
+  if(!pwd){ return msg('bResResult','请输入还原密码',true); }
+  const fd = new FormData();
+  for(const f of files) fd.append('files', f);
+  fd.append('safe', safe);
+  fd.append('password', pwd);
+  fd.append('zip', '1');
+  $('bProgress').style.display = 'block';
+  $('bProgressText').textContent = `正在还原 ${files.length} 份文件，请稍候…`;
+  $('bProgressBar').style.width = '0%';
+  $('bResResult').innerHTML = '';
+  $('bResBtn').disabled = true;
+  try {
+    const r = await postJSON('/restore_batch', fd);
+    $('bProgress').style.display = 'none';
+    $('bResBtn').disabled = false;
+    if(r.error){
+      if(r.locked){ renderLocked($('bResResult'), r); }
+      else { msg('bResResult', r.error, true); }
+      return;
+    }
+    let html = `<div class="result">✅ 批量还原完成：${r.success}/${r.total} 份成功`;
+    if(r.zip){ html += `　<a href="/download_zip/${r.zip}">📦 打包下载全部（zip）</a>`; }
+    html += '</div>';
+    if(r.files && r.files.length){
+      html += '<table style="margin-top:12px"><tr><th>原脱敏稿</th><th>还原稿</th><th>大小</th></tr>';
+      for(const f of r.files){
+        html += `<tr><td>${esc(f.name)}</td>
+                 <td><a href="/download/${f.restored_name}">⬇ 下载</a> ${esc(f.restored_name)}</td>
+                 <td>${fmtSize(f.size)}</td></tr>`;
+      }
+      html += '</table>';
+    }
+    if(r.failures && r.failures.length){
+      html += '<div class="err" style="margin-top:12px">';
+      for(const f of r.failures){ html += `${esc(f.name)} — ${esc(f.error)}<br>`; }
+      html += '</div>';
+    }
+    $('bResResult').innerHTML = html;
+  } catch(e){
+    $('bProgress').style.display = 'none';
+    $('bResBtn').disabled = false;
+    return msg('bResResult', '批量还原超时或失败：'+(e&&e.message?e.message:e), true);
+  }
+};
+
+// ============================================================
+// 会员门禁提示渲染
+// ============================================================
+function renderLocked(container, r){
+  container.innerHTML = `
+    <div class="err" style="text-align:center;padding:18px">
+      <div style="font-size:34px;margin-bottom:8px">🔒</div>
+      <b style="font-size:15px">${esc(r.describe||'还原功能需要会员')}</b>
+      <p style="margin:8px 0 14px;font-size:13px">${esc(r.tip||'')}</p>
+      <button class="btn gold" onclick="openMember()">前往会员中心</button>
+    </div>`;
+}
+
+// ============================================================
+// Tab 切换 + 初始化
+// ============================================================
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  document.getElementById('p-'+t.dataset.t).classList.add('active');
+  if(t.dataset.t==='member') refreshLicense();
+});
+
+refreshLicense();
+</script>
+</body>
+</html>
